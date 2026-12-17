@@ -1,0 +1,57 @@
+  요청
+상위 랭킹을 불러와 화면에 표시해 줘.
+
+- scores 표에서 score 기준 내림차순 상위 10개를 가져와 줘
+- 게임 오버 화면(또는 시작 화면)에 "1. 지민 — 120" 형태로 목록을 그려 줘
+- Canvas에 ctx.fillText로 그려 줘 (HTML 요소를 새로 만들지 말고)
+- 불러오는 동안에는 "랭킹 불러오는 중..."을 표시해 줘
+- 실패하면 "랭킹을 불러올 수 없습니다"만 표시하고 게임은 정상 작동하게 해 줘
+- 랭킹은 게임 오버될 때마다 다시 불러오게 해 줘
+
+1.  RLS 403 쪽에 에러가 있었다.
+
+2. ## 3. 코드 설명: `fetch`에서 `async`/`await`과 `try/catch`
+
+  
+
+```js
+
+async function loadTopScores() {
+
+  try {
+
+    const response = await fetch(scoresUrl);
+
+    if (!response.ok) {
+
+      throw new Error(`요청 실패: ${response.status}`);
+
+    }
+
+  
+
+    const rows = await response.json();
+
+    showScores(rows);
+
+  } catch (error) {
+
+    showRankingError();
+
+  }
+
+}
+
+```
+
+  
+
+`fetch()`는 네트워크 응답을 나중에 돌려주는 Promise를 반환한다. 함수 앞에 `async`를 붙이면 함수 안에서 `await`를 쓸 수 있다. `await fetch(...)`는 응답을 받을 때까지 이 함수의 다음 줄 실행을 기다리고, `await response.json()`은 응답 본문을 JSON 데이터로 바꿀 때까지 기다린다. 기다리는 동안 브라우저의 게임 화면 전체가 멈추는 것은 아니다.
+
+  
+
+`await`를 빼면 응답이나 JSON 데이터 대신 Promise를 받게 된다. 그 상태에서 랭킹 배열처럼 사용하면 아직 데이터가 준비되지 않아 오류가 나거나 기대한 값이 나오지 않는다. 그래서 응답과 본문을 각각 기다려야 한다.
+
+  
+
+`try/catch`가 없으면 네트워크 오류나 직접 발생시킨 오류를 이 함수에서 처리하지 못한다. 그러면 실패 안내를 표시하지 못하고 랭킹 상태가 계속 로딩 중으로 남을 수 있다. `fetch()`는 HTTP 403 응답만으로 `catch`를 실행하지 않으므로 `response.ok`도 확인하고, 실패면 `throw`해 `catch`에서 처리한다. `catch`는 실패를 처리해 게임이 계속되게 할 뿐, 요청 자체를 성공시키지는 않는다.
